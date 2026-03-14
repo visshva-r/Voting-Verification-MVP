@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voter Verification</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="page">
+    <h1>Secure Voter Verification</h1>
+    <form id="verify-form" action="/verify" method="POST" enctype="multipart/form-data" novalidate>
+      <div class="form-group">
+        <label for="idImage">Upload Voter ID</label>
+        <input type="file" id="idImage" name="idImage" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" required aria-required="true">
+        <span class="field-error" id="idImage-error" role="alert"></span>
+      </div>
+      <div class="form-group">
+        <label for="selfie">Upload Selfie</label>
+        <input type="file" id="selfie" name="selfie" accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" required aria-required="true">
+        <span class="field-error" id="selfie-error" role="alert"></span>
+      </div>
+      <button type="submit" id="submit-btn" class="btn btn--primary">Verify Identity</button>
+    </form>
+    <div id="loading-overlay" class="loading-overlay" aria-live="polite" aria-busy="false" hidden>
+      <div class="loading-spinner"></div>
+      <p>Verifying…</p>
+    </div>
+  </main>
+  <script src="/app-client.js"></script>
+</body>
+</html>

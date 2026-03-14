@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= success ? 'Verification Successful' : 'Verification Failed' %> - Voter Verification</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="result-page">
+    <div class="result-card result-card--<%= success ? 'success' : 'fail' %>">
+      <div class="result-icon" aria-hidden="true">
+        <%= success ? '✓' : '✕' %>
+      </div>
+      <h1 class="result-title">
+        <%= success ? 'Verification Successful' : 'Verification Failed' %>
+      </h1>
+      <p class="result-message"><%= message %></p>
+      <a href="/" class="btn btn--primary">Back to Verification</a>
+    </div>
+  </main>
+</body>
+</html>
