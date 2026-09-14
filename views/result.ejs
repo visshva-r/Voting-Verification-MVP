@@ -1,22 +1,39 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= success ? 'Verification Successful' : 'Verification Failed' %> - Voter Verification</title>
-  <link rel="stylesheet" href="/styles.css">
+  <%- include('partials/head', { pageTitle: (outcome || 'Result') + ' - Biometric Similarity Check (MVP)' }) %>
 </head>
 <body>
   <main class="result-page">
-    <div class="result-card result-card--<%= success ? 'success' : 'fail' %>">
+    <p class="banner banner--info">Demo biometric similarity check — not legal identity verification.</p>
+    <% const cardClass = outcome === 'SUCCESS' ? 'success' : (outcome === 'LOW_CONFIDENCE' ? 'warn' : 'fail'); %>
+    <div class="result-card result-card--<%= cardClass %>">
       <div class="result-icon" aria-hidden="true">
-        <%= success ? '✓' : '✕' %>
+        <%= outcome === 'SUCCESS' ? '✓' : (outcome === 'LOW_CONFIDENCE' ? '!' : '✕') %>
       </div>
-      <h1 class="result-title">
-        <%= success ? 'Verification Successful' : 'Verification Failed' %>
-      </h1>
+      <h1 class="result-title"><%= outcome || 'FAIL' %></h1>
       <p class="result-message"><%= message %></p>
-      <a href="/" class="btn btn--primary">Back to Verification</a>
+
+      <% if (typeof similarity === 'number' && similarity !== null) { %>
+        <p class="result-meta"><strong>Similarity score:</strong> <%= (similarity * 100).toFixed(1) %>% (distance <%= typeof distance === 'number' ? distance.toFixed(3) : 'n/a' %>)</p>
+      <% } %>
+
+      <% if (reasons && reasons.length) { %>
+        <ul class="reason-list">
+          <% reasons.forEach(function(code) { %>
+            <li><%= typeof humanReason === 'function' ? humanReason(code) : code %></li>
+          <% }); %>
+        </ul>
+      <% } %>
+
+      <% if (engine) { %>
+        <p class="result-meta"><strong>Engine:</strong> <%= engine %><% if (backend) { %> (<%= backend %>)<% } %></p>
+      <% } %>
+      <% if (typeof elapsedMs === 'number') { %>
+        <p class="result-meta"><strong>Processing time:</strong> <%= elapsedMs %> ms</p>
+      <% } %>
+
+      <a href="/" class="btn btn--primary">Try again</a>
     </div>
   </main>
 </body>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('partials/head', { pageTitle: 'Biometric Similarity Check (MVP)' }) %>
+</head>
+<body>
+  <main class="page">
+    <p class="banner banner--info">Demo only — compares face similarity between an ID photo and a selfie. Not legal identity or voter verification.</p>
+    <h1>Biometric Similarity Check</h1>
+    <p class="subtitle">Upload an ID photo and a selfie. The server compares detected faces and returns an honest similarity result.</p>
+    <form id="verify-form" action="/verify" method="POST" enctype="multipart/form-data" novalidate>
+      <div class="form-group">
+        <label for="idImage">ID photo (JPEG or PNG)</label>
+        <input type="file" id="idImage" name="idImage" accept="image/jpeg,image/png" required aria-required="true">
+        <img id="idImage-preview" class="preview" alt="" hidden>
+        <span class="field-error" id="idImage-error" role="alert"></span>
+      </div>
+      <div class="form-group">
+        <label for="selfie">Selfie (JPEG or PNG)</label>
+        <input type="file" id="selfie" name="selfie" accept="image/jpeg,image/png" required aria-required="true">
+        <img id="selfie-preview" class="preview" alt="" hidden>
+        <span class="field-error" id="selfie-error" role="alert"></span>
+      </div>
+      <button type="submit" id="submit-btn" class="btn btn--primary">Compare faces</button>
+    </form>
+    <div id="loading-overlay" class="loading-overlay" aria-live="polite" aria-busy="false" hidden>
+      <div class="loading-spinner"></div>
+      <p>Running similarity check…</p>
+    </div>
+  </main>
+  <script src="/app-client.js"></script>
+</body>
+</html>

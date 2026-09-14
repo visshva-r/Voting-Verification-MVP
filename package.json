@@ -1,19 +1,26 @@
 {
   "name": "voting-verification-mvp",
-  "version": "1.0.0",
-  "description": "MVP voter verification: upload ID + selfie, get success/failure result page",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Biometric similarity check MVP: compare ID photo and selfie with honest outcomes",
+  "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "postinstall": "node scripts/fetch-models.js",
+    "fetch:models": "node scripts/fetch-models.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "@vladmandic/face-api": "^1.7.15",
     "ejs": "^3.1.10",
     "express": "^5.1.0",
-    "multer": "^1.4.5-lts.2"
+    "express-rate-limit": "^8.7.0",
+    "multer": "^1.4.5-lts.2",
+    "sharp": "^0.34.3"
   }
 }

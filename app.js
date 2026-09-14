@@ -1,89 +1,128 @@
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const rateLimit = require('express-rate-limit');
+const config = require('./lib/config');
+const { verifyUploads } = require('./lib/verifyService');
+const { REASONS, OUTCOMES, buildMessage, humanReason } = require('./lib/decision');
 
 const app = express();
-const PORT = 3000;
+app.disable('x-powered-by');
 
-// Ensure uploads directory exists
-const uploadsDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: uploadsDir,
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + path.extname(file.originalname || '.jpg'));
-  }
-});
-
-const imageFilter = (req, file, cb) => {
-  const allowed = /image\/(jpeg|jpg|png|gif|webp)/i.test(file.mimetype);
-  if (allowed) {
-    cb(null, true);
-  } else {
-    cb(new Error('Only image files (JPEG, PNG, GIF, WebP) are allowed.'), false);
-  }
-};
-
-const upload = multer({
-  storage,
-  fileFilter: imageFilter,
-  limits: { fileSize: 10 * 1024 * 1024 }
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
 });
 
 app.use(express.static('public'));
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: config.maxUploadBytes, files: 2 }
 });
 
-app.post('/verify', (req, res, next) => {
-  upload.fields([{ name: 'idImage', maxCount: 1 }, { name: 'selfie', maxCount: 1 }])(req, res, (err) => {
-    if (err) {
-      return res.render('result', {
-        success: false,
-        message: err.message || 'Invalid upload. Please use image files (JPEG, PNG, GIF, WebP) under 10MB.'
-      });
-    }
-    const files = req.files || {};
-    const idImage = files.idImage && files.idImage[0];
-    const selfie = files.selfie && files.selfie[0];
-    if (!idImage || !selfie) {
-      return res.render('result', {
-        success: false,
-        message: 'Both Voter ID and Selfie images are required.'
-      });
-    }
-    const matchSuccess = true;
-    res.render('result', {
-      success: matchSuccess,
-      message: matchSuccess
-        ? 'Your identity has been verified successfully.'
-        : 'Identity could not be verified. Please ensure your face matches the ID photo.'
+const verifyLimiter = rateLimit({
+  windowMs: config.rateLimitWindowMs,
+  max: config.rateLimitMax,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).render('result', {
+      outcome: OUTCOMES.FAIL,
+      success: false,
+      lowConfidence: false,
+      message: buildMessage(OUTCOMES.FAIL, [REASONS.RATE_LIMITED]),
+      reasons: [REASONS.RATE_LIMITED],
+      distance: null,
+      similarity: null,
+      engine: config.engine,
+      backend: null,
+      elapsedMs: null
     });
+  }
+});
+
+function renderResult(res, status, payload) {
+  res.status(status).render('result', { ...payload, humanReason });
+}
+
+app.get('/', (_req, res) => {
+  res.render('index');
+});
+
+app.post('/verify', verifyLimiter, (req, res, next) => {
+  upload.fields([
+    { name: 'idImage', maxCount: 1 },
+    { name: 'selfie', maxCount: 1 }
+  ])(req, res, async (err) => {
+    if (err) {
+      const code =
+        err.code === 'LIMIT_FILE_SIZE'
+          ? REASONS.FILE_TOO_LARGE
+          : REASONS.INVALID_FILE_TYPE;
+      return renderResult(res, 200, {
+        outcome: OUTCOMES.FAIL,
+        success: false,
+        lowConfidence: false,
+        message: buildMessage(OUTCOMES.FAIL, [code]),
+        reasons: [code],
+        distance: null,
+        similarity: null,
+        engine: config.engine,
+        backend: null,
+        elapsedMs: null
+      });
+    }
+
+    try {
+      const result = await verifyUploads(req.files || {});
+      renderResult(res, 200, result);
+    } catch (e) {
+      next(e);
+    }
   });
 });
 
-app.use((req, res) => {
-  res.status(404).render('result', {
+app.use((_req, res) => {
+  renderResult(res, 404, {
+    outcome: OUTCOMES.FAIL,
     success: false,
-    message: 'Page not found.'
+    lowConfidence: false,
+    message: 'Page not found.',
+    reasons: [],
+    distance: null,
+    similarity: null,
+    engine: config.engine,
+    backend: null,
+    elapsedMs: null
   });
 });
 
-app.use((err, req, res, next) => {
+app.use((err, _req, res, _next) => {
   console.error(err);
-  res.status(500).render('result', {
+  renderResult(res, 500, {
+    outcome: OUTCOMES.FAIL,
     success: false,
-    message: 'Something went wrong. Please try again.'
+    lowConfidence: false,
+    message: 'Something went wrong. Please try again.',
+    reasons: [],
+    distance: null,
+    similarity: null,
+    engine: config.engine,
+    backend: null,
+    elapsedMs: null
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(config.port, () => {
+    console.log(`Biometric Similarity Check MVP running at http://localhost:${config.port}`);
+    console.log(`Engine: ${config.engine}`);
+  });
+}
+
+module.exports = app;

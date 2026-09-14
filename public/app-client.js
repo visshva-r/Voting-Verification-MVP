@@ -1,15 +1,17 @@
 (function () {
   'use strict';
 
-  var MAX_SIZE_MB = 10;
+  var MAX_SIZE_MB = 8;
   var MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
-  var ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+  var ALLOWED_TYPES = ['image/jpeg', 'image/png'];
 
   var form = document.getElementById('verify-form');
   if (!form) return;
 
   var idInput = document.getElementById('idImage');
   var selfieInput = document.getElementById('selfie');
+  var idPreview = document.getElementById('idImage-preview');
+  var selfiePreview = document.getElementById('selfie-preview');
   var idError = document.getElementById('idImage-error');
   var selfieError = document.getElementById('selfie-error');
   var submitBtn = document.getElementById('submit-btn');
@@ -20,18 +22,25 @@
     selfieError.textContent = '';
   }
 
-  function validateFile(input, errorEl) {
+  function validateFile(input) {
     var file = input.files && input.files[0];
-    if (!file) {
-      return 'This field is required.';
-    }
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return 'Please choose an image (JPEG, PNG, GIF, or WebP).';
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      return 'File must be under ' + MAX_SIZE_MB + 'MB.';
-    }
+    if (!file) return 'This field is required.';
+    if (!ALLOWED_TYPES.includes(file.type)) return 'Please choose a JPEG or PNG image.';
+    if (file.size > MAX_SIZE_BYTES) return 'File must be under ' + MAX_SIZE_MB + 'MB.';
     return '';
+  }
+
+  function bindPreview(input, img) {
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      if (!file) {
+        img.hidden = true;
+        img.removeAttribute('src');
+        return;
+      }
+      img.src = URL.createObjectURL(file);
+      img.hidden = false;
+    });
   }
 
   function setLoading(show) {
@@ -46,10 +55,13 @@
     }
   }
 
+  bindPreview(idInput, idPreview);
+  bindPreview(selfieInput, selfiePreview);
+
   form.addEventListener('submit', function (e) {
     clearErrors();
-    var err1 = validateFile(idInput, idError);
-    var err2 = validateFile(selfieInput, selfieError);
+    var err1 = validateFile(idInput);
+    var err2 = validateFile(selfieInput);
     if (err1) idError.textContent = err1;
     if (err2) selfieError.textContent = err2;
     if (err1 || err2) {
